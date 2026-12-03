@@ -73,10 +73,15 @@ void RWB1BLE::loop() {
     return;
   const uint32_t now = millis();
   if (this->request_pending_ && now - this->request_started_ > 10000) {
-    ESP_LOGW(TAG, "RWB1 read timed out");
+    ESP_LOGW(TAG, "RWB1 read timed out (%u/3)", this->timeout_count_ + 1);
     this->request_pending_ = false;
     this->tx_fragments_.clear();
     this->status_set_warning();
+    if (++this->timeout_count_ >= 3) {
+      ESP_LOGW(TAG, "Too many BLE timeouts, forcing reconnect");
+      this->timeout_count_ = 0;
+      this->disconnect();
+    }
   }
   if (this->state() == espbt::ClientState::ESTABLISHED && this->notify_registered_ &&
       !this->request_pending_ && (this->last_poll_ == 0 || now - this->last_poll_ >= this->update_interval_)) {
@@ -139,6 +144,7 @@ bool RWB1BLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
     case ESP_GATTC_CLOSE_EVT:
       this->notify_registered_ = false;
       this->request_pending_ = false;
+      this->timeout_count_ = 0;
       this->write_handle_ = 0;
       this->indicate_handle_ = 0;
       this->rx_fragments_.clear();
@@ -148,7 +154,6 @@ bool RWB1BLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
   }
   return true;
 }
-
 bool RWB1BLE::prepare_request_() {
   if (this->write_handle_ == 0)
     return false;
@@ -259,6 +264,7 @@ void RWB1BLE::consume_fragment_(const uint8_t *data, size_t length) {
 
   std::vector<uint8_t> frame;
   if (this->decrypt_response_(message, frame) && this->publish_modbus_(frame)) {
+    this->timeout_count_ = 0;
     this->status_clear_warning();
     ESP_LOGI(TAG, "Telemetry validated: 21 registers, CRC valid");
     this->blink_activity_();
@@ -269,7 +275,6 @@ void RWB1BLE::consume_fragment_(const uint8_t *data, size_t length) {
   this->request_pending_ = false;
   this->tx_fragments_.clear();
 }
-
 bool RWB1BLE::decrypt_response_(const std::vector<uint8_t> &message, std::vector<uint8_t> &frame) {
   size_t decoded_length = 0;
   std::vector<uint8_t> encrypted((message.size() * 3) / 4 + 4);

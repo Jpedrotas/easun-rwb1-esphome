@@ -73,6 +73,8 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   uint16_t indicate_handle_{0};
   bool notify_registered_{false};
   bool request_pending_{false};
+  uint8_t timeout_count_{0};
+
 
   std::vector<std::vector<uint8_t>> tx_fragments_;
   size_t tx_index_{0};
