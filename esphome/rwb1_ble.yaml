@@ -14,6 +14,8 @@ esp32:
   flash_size: 4MB
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
 
 logger:
   hardware_uart: USB_SERIAL_JTAG
@@ -48,7 +50,7 @@ ota:
     password: !secret ota_password
 
 external_components:
-  - source: https://github.com/balbeska26/PowMr-easun--rwb1-esphome
+  - source: https://github.com/balbeska26/PowMr-easun--rwb1-esphom
     components: [rwb1_ble]
     refresh: 1d
 
@@ -62,6 +64,7 @@ esp32_ble_tracker:
     continuous: false
 
 rwb1_ble:
+  
   dtu_id: !secret rwb1_dtu_id
   update_interval: ${update_interval}
   activity_led:
@@ -75,6 +78,7 @@ rwb1_ble:
     name: Inverter Status
   grid_voltage:
     name: Grid Voltage
+    id: grid_voltage_sensor
   grid_frequency:
     name: Grid Frequency
   pv_voltage:
@@ -108,11 +112,56 @@ rwb1_ble:
     name: Load Percentage
   fault_code:
     name: Fault Code
+    id: fault_code_sensor
+    entity_category: diagnostic
   output_source_priority:
     name: Output Source Priority
     entity_category: diagnostic
   rated_power:
     name: Rated Power
+
+binary_sensor:
+  - platform: template
+    name: "Grid Available"
+    device_class: power
+    lambda: |-
+      if (std::isnan(id(grid_voltage_sensor).state)) return {};
+      return id(grid_voltage_sensor).state > 150.0f;
+
+text_sensor:
+  - platform: template
+    name: "Fault Description"
+    icon: "mdi:alert-circle-outline"
+    update_interval: ${update_interval}
+    lambda: |-
+      if (std::isnan(id(fault_code_sensor).state)) return {"Unknown"};
+      int code = static_cast<int>(id(fault_code_sensor).state);
+      switch (code) {
+        case 0: return {"No Fault"};
+        case 1: return {"Fan Locked"};
+        case 2: return {"Over Temperature"};
+        case 3: return {"Battery Voltage High"};
+        case 4: return {"Battery Voltage Low"};
+        case 5: return {"Output Short Circuited"};
+        case 6: return {"Output Voltage High"};
+        case 7: return {"Overload Time Out"};
+        case 8: return {"Bus Voltage High"};
+        case 9: return {"Bus Soft Start Failed"};
+        case 11: return {"Main Relay Failed"};
+        case 51: return {"Over Current / Surge"};
+        case 52: return {"Bus Voltage Low"};
+        case 53: return {"Inverter Soft Start Failed"};
+        case 55: return {"Over DC Voltage in AC Output"};
+        case 56: return {"Battery Connection Open"};
+        case 57: return {"Current Sensor Failed"};
+        case 58: return {"Output Voltage Low"};
+        default: return {"Fault Code " + std::to_string(code)};
+      }
+
+button:
+  - platform: restart
+    name: "Restart ESP32"
+    entity_category: diagnostic
 
 sensor:
   # 1. ¬ыработка солнечных панелей (к¬тЈч) -> в Energy Dashboard (—олнечные панели)
@@ -215,7 +264,7 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 3
     filters:
-      - multiply: 0.001
+    - multiply: 0.001
 
   # 8. ќбщее потребление нагрузки дома (к¬тЈч)
   - platform: integration
@@ -228,4 +277,27 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 3
     filters:
-      - multiply: 0.001
+    - multiply: 0.001
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Solar Coverage"
+    icon: "mdi:solar-power"
+    unit_of_measurement: "%"
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: ${update_interval}
+    lambda: |-
+      float load = id(load_active_power_sensor).state;
+      float pv = id(pv_power_sensor).state;
+      if (std::isnan(load) || std::isnan(pv) || load <= 0.0f) return 0.0f;
+      float pct = (pv / load) * 100.0f;
+      return pct > 100.0f ? 100.0f : pct;
