@@ -50,7 +50,7 @@ ota:
     password: !secret ota_password
 
 external_components:
-  - source: https://github.com/balbeska26/PowMr-easun--rwb1-esphom
+  - source: github://balbeska26/PowMr-easun--rwb1-esphome
     components: [rwb1_ble]
     refresh: 1d
 
