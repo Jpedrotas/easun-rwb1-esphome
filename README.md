@@ -1,7 +1,7 @@
 # EASUN RWB1 ESPHome
 
 > Unofficial community project. It is not affiliated with or endorsed by
-> EASUN, the RWB1 manufacturer or the vendor application provider.
+> PowMr(EASUN), the RWB1 manufacturer or the vendor application provider.
 
 > Status: initial stable release. Direct BLE telemetry and Wi-Fi/BLE
 > coexistence are validated on the tested ESP32-C3 configuration.
