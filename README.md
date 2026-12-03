@@ -64,7 +64,7 @@ Wi-Fi/cloud path is separate from this local BLE connection.
 
 ## How to find the DTU ID
 
-The easiest and safest method is to copy it from the vendor application. The
+The easiest and safest method is to copy it from http://solar.siseli.com or the vendor application. The
 same identifier is not labelled consistently across applications: look for
 **DTU ID**, **Device PN** or **Device Name**. The tested application displays
 its menus in English, but translated versions may use equivalent names.
