@@ -1,7 +1,7 @@
 substitutions:
-  device_name: easun-rwb1
-  friendly_name: EASUN RWB1
-  update_interval: 2s
+  device_name: powmr-rwb1
+  friendly_name: PowMr Inverter RWB1
+  update_interval: 5s
   activity_led_pin: GPIO8
   wifi_output_power: 8.5dB
 
@@ -48,7 +48,7 @@ ota:
     password: !secret ota_password
 
 external_components:
-  - source: github://jpedrotas/easun-rwb1-esphome@v0.1.0
+  - source: https://github.com/balbeska26/PowMr-easun--rwb1-esphome
     components: [rwb1_ble]
     refresh: 1d
 
@@ -70,22 +70,31 @@ rwb1_ble:
     ignore_strapping_warning: true
   status_code:
     name: Status Code
+    entity_category: diagnostic
+  status_text:
+    name: Inverter Status
   grid_voltage:
     name: Grid Voltage
   grid_frequency:
     name: Grid Frequency
   pv_voltage:
     name: PV Voltage
+  pv_current:
+    name: PV Current
   pv_power:
     name: PV Power
+    id: pv_power_sensor
   battery_voltage:
     name: Battery Voltage
+    id: battery_voltage_sensor
   battery_soc:
     name: Battery State of Charge
   battery_charge_current:
     name: Battery Charge Current
+    id: battery_charge_current_sensor
   battery_discharge_current:
     name: Battery Discharge Current
+    id: battery_discharge_current_sensor
   output_voltage:
     name: Output Voltage
   output_frequency:
@@ -94,7 +103,129 @@ rwb1_ble:
     name: Load Apparent Power
   load_active_power:
     name: Load Active Power
+    id: load_active_power_sensor
   load_percent:
     name: Load Percentage
+  fault_code:
+    name: Fault Code
+  output_source_priority:
+    name: Output Source Priority
+    entity_category: diagnostic
   rated_power:
     name: Rated Power
+
+sensor:
+  # 1. Выработка солнечных панелей (кВт·ч) -> в Energy Dashboard (Солнечные панели)
+  - platform: integration
+    name: "PV Total Energy"
+    sensor: pv_power_sensor
+    time_unit: h
+    integration_method: left
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  # 2. Мгновенная мощность заряда АКБ (Вт)
+  - platform: template
+    name: "Battery Charge Power"
+    id: battery_charge_power_sensor
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: ${update_interval}
+    lambda: |-
+      float v = id(battery_voltage_sensor).state;
+      float i = id(battery_charge_current_sensor).state;
+      if (std::isnan(v) || std::isnan(i) || v < 10.0f) return 0.0f;
+      return v * i;
+
+  # 3. Мгновенная мощность разряда АКБ (Вт)
+  - platform: template
+    name: "Battery Discharge Power"
+    id: battery_discharge_power_sensor
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: ${update_interval}
+    lambda: |-
+      float v = id(battery_voltage_sensor).state;
+      float i = id(battery_discharge_current_sensor).state;
+      if (std::isnan(v) || std::isnan(i) || v < 10.0f) return 0.0f;
+      return v * i;
+
+  # 4. Накопленный заряд АКБ (кВт·ч) -> в Energy Dashboard (Энергия, поступившая в батарею)
+  - platform: integration
+    name: "Battery Charge Total Energy"
+    sensor: battery_charge_power_sensor
+    time_unit: h
+    integration_method: left
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  # 5. Накопленный разряд АКБ (кВт·ч) -> в Energy Dashboard (Энергия, полученная от батареи)
+  - platform: integration
+    name: "Battery Discharge Total Energy"
+    sensor: battery_discharge_power_sensor
+    time_unit: h
+    integration_method: left
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  # 6. Мгновенная мощность потребления из городской сети (Вт)
+  - platform: template
+    name: "Grid Import Power"
+    id: grid_import_power_sensor
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: ${update_interval}
+    lambda: |-
+      float load = id(load_active_power_sensor).state;
+      float pv = id(pv_power_sensor).state;
+      float bat_in = id(battery_charge_power_sensor).state;
+      float bat_out = id(battery_discharge_power_sensor).state;
+      if (std::isnan(load) || std::isnan(pv)) return NAN;
+      if (std::isnan(bat_in)) bat_in = 0.0f;
+      if (std::isnan(bat_out)) bat_out = 0.0f;
+      float grid = load + bat_in - bat_out - pv;
+      return grid > 0.0f ? grid : 0.0f;
+
+  # 7. Накопленное потребление из городской сети (кВт·ч) -> в Energy Dashboard (Потребление из сети)
+  - platform: integration
+    name: "Grid Import Total Energy"
+    sensor: grid_import_power_sensor
+    time_unit: h
+    integration_method: left
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  # 8. Общее потребление нагрузки дома (кВт·ч)
+  - platform: integration
+    name: "Load Total Energy"
+    sensor: load_active_power_sensor
+    time_unit: h
+    integration_method: left
+    unit_of_measurement: kWh
+    device_class: energy
+    state_class: total_increasing
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
