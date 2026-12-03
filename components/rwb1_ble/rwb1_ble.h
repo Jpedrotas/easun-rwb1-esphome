@@ -2,6 +2,7 @@
 
 #include "esphome/components/esp32_ble_client/ble_client_base.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/core/component.h"
 #include "esphome/core/gpio.h"
 
@@ -28,9 +29,11 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   void set_activity_led(InternalGPIOPin *pin) { this->activity_led_ = pin; }
 
   void set_status_sensor(sensor::Sensor *sensor) { this->status_sensor_ = sensor; }
+  void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
   void set_grid_voltage_sensor(sensor::Sensor *sensor) { this->grid_voltage_sensor_ = sensor; }
   void set_grid_frequency_sensor(sensor::Sensor *sensor) { this->grid_frequency_sensor_ = sensor; }
   void set_pv_voltage_sensor(sensor::Sensor *sensor) { this->pv_voltage_sensor_ = sensor; }
+  void set_pv_current_sensor(sensor::Sensor *sensor) { this->pv_current_sensor_ = sensor; }
   void set_pv_power_sensor(sensor::Sensor *sensor) { this->pv_power_sensor_ = sensor; }
   void set_battery_voltage_sensor(sensor::Sensor *sensor) { this->battery_voltage_sensor_ = sensor; }
   void set_battery_soc_sensor(sensor::Sensor *sensor) { this->battery_soc_sensor_ = sensor; }
@@ -43,7 +46,11 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   void set_load_apparent_power_sensor(sensor::Sensor *sensor) { this->load_apparent_power_sensor_ = sensor; }
   void set_load_active_power_sensor(sensor::Sensor *sensor) { this->load_active_power_sensor_ = sensor; }
   void set_load_percent_sensor(sensor::Sensor *sensor) { this->load_percent_sensor_ = sensor; }
+  void set_inverter_temperature_sensor(sensor::Sensor *sensor) { this->inverter_temperature_sensor_ = sensor; }
+  void set_fault_code_sensor(sensor::Sensor *sensor) { this->fault_code_sensor_ = sensor; }
+  void set_output_source_priority_sensor(sensor::Sensor *sensor) { this->output_source_priority_sensor_ = sensor; }
   void set_rated_power_sensor(sensor::Sensor *sensor) { this->rated_power_sensor_ = sensor; }
+  void set_last_telemetry_sensor(sensor::Sensor *sensor) { this->last_telemetry_sensor_ = sensor; }
 
  protected:
   bool prepare_request_();
@@ -52,6 +59,7 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   bool decrypt_response_(const std::vector<uint8_t> &message, std::vector<uint8_t> &frame);
   bool publish_modbus_(const std::vector<uint8_t> &frame);
   void blink_activity_();
+  static std::string status_code_to_string_(uint16_t code);
   static uint16_t crc16_modbus_(const uint8_t *data, size_t length);
   static bool hex_to_bytes_(const std::string &hex, std::vector<uint8_t> &out);
 
@@ -73,9 +81,11 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
 
   InternalGPIOPin *activity_led_{nullptr};
   sensor::Sensor *status_sensor_{nullptr};
+  text_sensor::TextSensor *status_text_sensor_{nullptr};
   sensor::Sensor *grid_voltage_sensor_{nullptr};
   sensor::Sensor *grid_frequency_sensor_{nullptr};
   sensor::Sensor *pv_voltage_sensor_{nullptr};
+  sensor::Sensor *pv_current_sensor_{nullptr};
   sensor::Sensor *pv_power_sensor_{nullptr};
   sensor::Sensor *battery_voltage_sensor_{nullptr};
   sensor::Sensor *battery_soc_sensor_{nullptr};
@@ -86,7 +96,11 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   sensor::Sensor *load_apparent_power_sensor_{nullptr};
   sensor::Sensor *load_active_power_sensor_{nullptr};
   sensor::Sensor *load_percent_sensor_{nullptr};
+  sensor::Sensor *inverter_temperature_sensor_{nullptr};
+  sensor::Sensor *fault_code_sensor_{nullptr};
+  sensor::Sensor *output_source_priority_sensor_{nullptr};
   sensor::Sensor *rated_power_sensor_{nullptr};
+  sensor::Sensor *last_telemetry_sensor_{nullptr};
 };
 
 }  // namespace esphome::rwb1_ble

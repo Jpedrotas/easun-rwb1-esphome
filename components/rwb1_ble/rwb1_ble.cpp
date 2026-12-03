@@ -58,7 +58,7 @@ bool RWB1BLE::parse_device(const espbt::ESPBTDevice &device) {
   if (this->state() != espbt::ClientState::IDLE)
     return false;
   const auto &name = device.get_name();
-  if (name.rfind("SSL_", 0) != 0)
+  if (name.size() < 4 || memcmp(name.c_str(), "SSL_", 4) != 0)
     return false;
   this->set_address(device.address_uint64());
   this->set_remote_addr_type(device.get_address_type());
@@ -311,14 +311,22 @@ bool RWB1BLE::publish_modbus_(const std::vector<uint8_t> &frame) {
   const uint16_t expected_crc = frame[frame.size() - 2] | (static_cast<uint16_t>(frame.back()) << 8);
   if (this->crc16_modbus_(frame.data(), frame.size() - 2) != expected_crc)
     return false;
+
   std::array<uint16_t, 21> words{};
   for (size_t i = 0; i < words.size(); i++)
     words[i] = frame[3 + i * 2] | (static_cast<uint16_t>(frame[4 + i * 2]) << 8);
 
   if (this->status_sensor_ != nullptr) this->status_sensor_->publish_state(words[0]);
+  if (this->status_text_sensor_ != nullptr)
+    this->status_text_sensor_->publish_state(this->status_code_to_string_(words[0]));
   if (this->grid_voltage_sensor_ != nullptr) this->grid_voltage_sensor_->publish_state(words[1] * 0.1f);
   if (this->grid_frequency_sensor_ != nullptr) this->grid_frequency_sensor_->publish_state(words[2] * 0.1f);
   if (this->pv_voltage_sensor_ != nullptr) this->pv_voltage_sensor_->publish_state(words[3] * 0.1f);
+  if (this->pv_current_sensor_ != nullptr) {
+    const float pv_v = words[3] * 0.1f;
+    const float pv_i = (pv_v > 10.0f && words[4] > 0) ? (static_cast<float>(words[4]) / pv_v) : 0.0f;
+    this->pv_current_sensor_->publish_state(pv_i);
+  }
   if (this->pv_power_sensor_ != nullptr) this->pv_power_sensor_->publish_state(words[4]);
   if (this->battery_voltage_sensor_ != nullptr) this->battery_voltage_sensor_->publish_state(words[5] * 0.1f);
   if (this->battery_soc_sensor_ != nullptr) this->battery_soc_sensor_->publish_state(words[6]);
@@ -330,8 +338,37 @@ bool RWB1BLE::publish_modbus_(const std::vector<uint8_t> &frame) {
   if (this->load_apparent_power_sensor_ != nullptr) this->load_apparent_power_sensor_->publish_state(words[11]);
   if (this->load_active_power_sensor_ != nullptr) this->load_active_power_sensor_->publish_state(words[12]);
   if (this->load_percent_sensor_ != nullptr) this->load_percent_sensor_->publish_state(words[13]);
+  if (this->fault_code_sensor_ != nullptr) this->fault_code_sensor_->publish_state(words[18]);
+  if (this->output_source_priority_sensor_ != nullptr)
+    this->output_source_priority_sensor_->publish_state(words[19]);
   if (this->rated_power_sensor_ != nullptr) this->rated_power_sensor_->publish_state(words[20]);
+  if (this->last_telemetry_sensor_ != nullptr) this->last_telemetry_sensor_->publish_state(words[20]);
+
   return true;
+}
+
+std::string RWB1BLE::status_code_to_string_(uint16_t code) {
+  switch (code) {
+    case 0:
+      return "Power On";
+    case 1:
+      return "Standby";
+    case 2:
+      return "Line / Grid";
+    case 3:
+      return "Battery";
+    case 4:
+      return "Bypass";
+    case 5:
+      return "Fault";
+    case 6:
+      return "Charging";
+    default: {
+      char buf[24];
+      snprintf(buf, sizeof(buf), "Unknown (%u)", code);
+      return std::string(buf);
+    }
+  }
 }
 
 void RWB1BLE::blink_activity_() {
