@@ -1,4 +1,4 @@
-# EASUN RWB1 ESPHome
+# PowMr(EASUN) RWB1 ESPHome
 
 > Unofficial community project. It is not affiliated with or endorsed by
 > PowMr(EASUN), the RWB1 manufacturer or the vendor application provider.
@@ -71,7 +71,7 @@ its menus in English, but translated versions may use equivalent names.
 
 1. Open the vendor application and sign in to the account that owns the EASUN
    installation.
-2. On the home/device screen, open the EASUN installation or datalogger.
+2. On the home/device screen, open the PowMr(EASUN) installation or datalogger.
 3. Open **Device Information**. Depending on the application version, this may
    be reached through the information/details button or the menu in the top
    corner of the device page.
