@@ -16,6 +16,7 @@ configuration. It discovers the
 nearby RWB1 from its `SSL_` Bluetooth name, keeps one BLE connection open and
 publishes the confirmed read-only telemetry block to Home Assistant. No MAC
 address or inverter-control entity is required.
+The integration is fully universal and ready for both single‑tracker and dual‑tracker PowMr / EASUN inverters with the RWB1‑04 module.
 
 What is ultimately implemented in the ESP32-C3 firmware:
 
