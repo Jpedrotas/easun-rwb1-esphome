@@ -35,12 +35,21 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   void set_pv_voltage_sensor(sensor::Sensor *sensor) { this->pv_voltage_sensor_ = sensor; }
   void set_pv_current_sensor(sensor::Sensor *sensor) { this->pv_current_sensor_ = sensor; }
   void set_pv_power_sensor(sensor::Sensor *sensor) { this->pv_power_sensor_ = sensor; }
+  void set_pv2_voltage_sensor(sensor::Sensor *sensor) { this->pv2_voltage_sensor_ = sensor; }
+  void set_pv2_current_sensor(sensor::Sensor *sensor) { this->pv2_current_sensor_ = sensor; }
+  void set_pv2_power_sensor(sensor::Sensor *sensor) { this->pv2_power_sensor_ = sensor; }
+  void set_pv_total_power_sensor(sensor::Sensor *sensor) { this->pv_total_power_sensor_ = sensor; }
+  void set_pv_daily_energy_sensor(sensor::Sensor *sensor) { this->pv_daily_energy_sensor_ = sensor; }
+  void set_pv_inverter_total_energy_sensor(sensor::Sensor *sensor) { this->pv_inverter_total_energy_sensor_ = sensor; }
   void set_battery_voltage_sensor(sensor::Sensor *sensor) { this->battery_voltage_sensor_ = sensor; }
   void set_battery_soc_sensor(sensor::Sensor *sensor) { this->battery_soc_sensor_ = sensor; }
   void set_battery_charge_current_sensor(sensor::Sensor *sensor) { this->battery_charge_current_sensor_ = sensor; }
   void set_battery_discharge_current_sensor(sensor::Sensor *sensor) {
     this->battery_discharge_current_sensor_ = sensor;
   }
+  void set_battery_type_sensor(text_sensor::TextSensor *sensor) { this->battery_type_sensor_ = sensor; }
+  void set_battery_pieces_sensor(sensor::Sensor *sensor) { this->battery_pieces_sensor_ = sensor; }
+  void set_nominal_battery_voltage_sensor(sensor::Sensor *sensor) { this->nominal_battery_voltage_sensor_ = sensor; }
   void set_output_voltage_sensor(sensor::Sensor *sensor) { this->output_voltage_sensor_ = sensor; }
   void set_output_frequency_sensor(sensor::Sensor *sensor) { this->output_frequency_sensor_ = sensor; }
   void set_load_apparent_power_sensor(sensor::Sensor *sensor) { this->load_apparent_power_sensor_ = sensor; }
@@ -50,8 +59,15 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   void set_fault_code_sensor(sensor::Sensor *sensor) { this->fault_code_sensor_ = sensor; }
   void set_output_source_priority_sensor(sensor::Sensor *sensor) { this->output_source_priority_sensor_ = sensor; }
   void set_rated_power_sensor(sensor::Sensor *sensor) { this->rated_power_sensor_ = sensor; }
+  void set_nominal_output_voltage_sensor(sensor::Sensor *sensor) { this->nominal_output_voltage_sensor_ = sensor; }
+  void set_nominal_output_current_sensor(sensor::Sensor *sensor) { this->nominal_output_current_sensor_ = sensor; }
+  void set_nominal_output_frequency_sensor(sensor::Sensor *sensor) { this->nominal_output_frequency_sensor_ = sensor; }
+  void set_nominal_apparent_power_sensor(sensor::Sensor *sensor) { this->nominal_apparent_power_sensor_ = sensor; }
+  void set_grid_connected_switch_sensor(sensor::Sensor *sensor) { this->grid_connected_switch_sensor_ = sensor; }
+  void set_grid_connected_current_set_sensor(sensor::Sensor *sensor) {
+    this->grid_connected_current_set_sensor_ = sensor;
+  }
   void set_last_telemetry_sensor(sensor::Sensor *sensor) { this->last_telemetry_sensor_ = sensor; }
-
  protected:
   bool prepare_request_();
   void send_next_fragment_();
@@ -60,6 +76,7 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   bool publish_modbus_(const std::vector<uint8_t> &frame);
   void blink_activity_();
   static std::string status_code_to_string_(uint16_t code);
+  static std::string battery_type_to_string_(uint16_t code);
   static uint16_t crc16_modbus_(const uint8_t *data, size_t length);
   static bool hex_to_bytes_(const std::string &hex, std::vector<uint8_t> &out);
 
@@ -75,7 +92,6 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   bool request_pending_{false};
   uint8_t timeout_count_{0};
 
-
   std::vector<std::vector<uint8_t>> tx_fragments_;
   size_t tx_index_{0};
   uint8_t rx_total_{0};
@@ -89,10 +105,19 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   sensor::Sensor *pv_voltage_sensor_{nullptr};
   sensor::Sensor *pv_current_sensor_{nullptr};
   sensor::Sensor *pv_power_sensor_{nullptr};
+  sensor::Sensor *pv2_voltage_sensor_{nullptr};
+  sensor::Sensor *pv2_current_sensor_{nullptr};
+  sensor::Sensor *pv2_power_sensor_{nullptr};
+  sensor::Sensor *pv_total_power_sensor_{nullptr};
+  sensor::Sensor *pv_daily_energy_sensor_{nullptr};
+  sensor::Sensor *pv_inverter_total_energy_sensor_{nullptr};
   sensor::Sensor *battery_voltage_sensor_{nullptr};
   sensor::Sensor *battery_soc_sensor_{nullptr};
   sensor::Sensor *battery_charge_current_sensor_{nullptr};
   sensor::Sensor *battery_discharge_current_sensor_{nullptr};
+  text_sensor::TextSensor *battery_type_sensor_{nullptr};
+  sensor::Sensor *battery_pieces_sensor_{nullptr};
+  sensor::Sensor *nominal_battery_voltage_sensor_{nullptr};
   sensor::Sensor *output_voltage_sensor_{nullptr};
   sensor::Sensor *output_frequency_sensor_{nullptr};
   sensor::Sensor *load_apparent_power_sensor_{nullptr};
@@ -102,6 +127,12 @@ class RWB1BLE : public esp32_ble_client::BLEClientBase {
   sensor::Sensor *fault_code_sensor_{nullptr};
   sensor::Sensor *output_source_priority_sensor_{nullptr};
   sensor::Sensor *rated_power_sensor_{nullptr};
+  sensor::Sensor *nominal_output_voltage_sensor_{nullptr};
+  sensor::Sensor *nominal_output_current_sensor_{nullptr};
+  sensor::Sensor *nominal_output_frequency_sensor_{nullptr};
+  sensor::Sensor *nominal_apparent_power_sensor_{nullptr};
+  sensor::Sensor *grid_connected_switch_sensor_{nullptr};
+  sensor::Sensor *grid_connected_current_set_sensor_{nullptr};
   sensor::Sensor *last_telemetry_sensor_{nullptr};
 };
 

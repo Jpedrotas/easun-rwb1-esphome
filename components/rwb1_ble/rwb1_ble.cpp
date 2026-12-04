@@ -19,7 +19,6 @@ static const char *const TAG = "rwb1_ble";
 static constexpr uint16_t SERVICE_UUID = 0xFEE7;
 static constexpr uint16_t WRITE_UUID = 0xFED5;
 static constexpr uint16_t INDICATE_UUID = 0xFED6;
-static constexpr uint8_t MODBUS_REQUEST[] = {0x05, 0x03, 0x11, 0x95, 0x00, 0x15, 0x90, 0x91};
 
 void RWB1BLE::setup() {
   BLEClientBase::setup();
@@ -90,7 +89,6 @@ void RWB1BLE::loop() {
       this->send_next_fragment_();
   }
 }
-
 bool RWB1BLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gattc_if,
                                   esp_ble_gattc_cb_param_t *param) {
   if (!BLEClientBase::gattc_event_handler(event, gattc_if, param))
@@ -154,6 +152,7 @@ bool RWB1BLE::gattc_event_handler(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
   }
   return true;
 }
+
 bool RWB1BLE::prepare_request_() {
   if (this->write_handle_ == 0)
     return false;
@@ -167,12 +166,28 @@ bool RWB1BLE::prepare_request_() {
   }
   cmd_no[4] = '\0';
 
+  static uint8_t poll_block = 0;
+  uint8_t raw_req[6] = {0x05, 0x03, 0x11, 0x95, 0x00, 0x15};
+  if (poll_block == 1) {
+    raw_req[2] = 0x11;
+    raw_req[3] = 0xAA;
+    raw_req[4] = 0x00;
+    raw_req[5] = 0x1E;
+  }
+  poll_block = (poll_block + 1) % 2;
+
+  const uint16_t crc = this->crc16_modbus_(raw_req, 6);
+  char req_hex[17];
+  snprintf(req_hex, sizeof(req_hex), "%02X%02X%02X%02X%02X%02X%02X%02X",
+           raw_req[0], raw_req[1], raw_req[2], raw_req[3], raw_req[4], raw_req[5],
+           static_cast<uint8_t>(crc & 0xFF), static_cast<uint8_t>((crc >> 8) & 0xFF));
+
   char json[320];
   const int json_length = snprintf(
       json, sizeof(json),
-      "{\"CID\":30024,\"PL\":{\"Req\":\"0503119500159091\",\"Uart\":{\"BaudRate\":2400,\"DataBit\":8,"
+      "{\"CID\":30024,\"PL\":{\"Req\":\"%s\",\"Uart\":{\"BaudRate\":2400,\"DataBit\":8,"
       "\"ParityBit\":\"NONE\",\"StopBit\":1},\"CmdType\":\"gatherSingleDevProps\",\"CmdNo\":\"%s\"}}",
-      cmd_no);
+      req_hex, cmd_no);
   if (json_length <= 0 || static_cast<size_t>(json_length) >= sizeof(json))
     return false;
 
@@ -219,9 +234,7 @@ bool RWB1BLE::prepare_request_() {
   this->request_pending_ = true;
   this->request_started_ = millis();
   return true;
-}
-
-void RWB1BLE::send_next_fragment_() {
+}void RWB1BLE::send_next_fragment_() {
   if (!this->request_pending_ || this->tx_index_ >= this->tx_fragments_.size())
     return;
   auto &fragment = this->tx_fragments_[this->tx_index_++];
@@ -266,7 +279,7 @@ void RWB1BLE::consume_fragment_(const uint8_t *data, size_t length) {
   if (this->decrypt_response_(message, frame) && this->publish_modbus_(frame)) {
     this->timeout_count_ = 0;
     this->status_clear_warning();
-    ESP_LOGI(TAG, "Telemetry validated: 21 registers, CRC valid");
+    ESP_LOGI(TAG, "Telemetry validated: CRC valid");
     this->blink_activity_();
   } else {
     ESP_LOGW(TAG, "Invalid RWB1 response");
@@ -275,6 +288,7 @@ void RWB1BLE::consume_fragment_(const uint8_t *data, size_t length) {
   this->request_pending_ = false;
   this->tx_fragments_.clear();
 }
+
 bool RWB1BLE::decrypt_response_(const std::vector<uint8_t> &message, std::vector<uint8_t> &frame) {
   size_t decoded_length = 0;
   std::vector<uint8_t> encrypted((message.size() * 3) / 4 + 4);
@@ -309,12 +323,47 @@ bool RWB1BLE::decrypt_response_(const std::vector<uint8_t> &message, std::vector
     return false;
   return this->hex_to_bytes_(json.substr(value_start, end - value_start), frame);
 }
-
 bool RWB1BLE::publish_modbus_(const std::vector<uint8_t> &frame) {
-  if (frame.size() != 47 || frame[0] != MODBUS_REQUEST[0] || frame[1] != 0x03 || frame[2] != 42)
+  if (frame.size() == 5 && frame[0] == 0x05 && frame[1] == 0x83) {
+    ESP_LOGW(TAG, "Modbus exception code: 0x%02X", frame[2]);
+    return true;
+  }
+
+  if (frame.size() == 65 && frame[0] == 0x05 && frame[1] == 0x03 && frame[2] == 60) {
+    const uint16_t expected_crc = frame[63] | (static_cast<uint16_t>(frame[64]) << 8);
+    if (this->crc16_modbus_(frame.data(), 63) != expected_crc)
+      return false;
+
+    std::array<uint16_t, 30> w{};
+    for (size_t i = 0; i < w.size(); i++)
+      w[i] = frame[3 + i * 2] | (static_cast<uint16_t>(frame[4 + i * 2]) << 8);
+
+    if (this->nominal_apparent_power_sensor_ != nullptr)
+      this->nominal_apparent_power_sensor_->publish_state(w[0]);
+    if (this->nominal_output_voltage_sensor_ != nullptr)
+      this->nominal_output_voltage_sensor_->publish_state(w[1]);
+    if (this->nominal_output_current_sensor_ != nullptr)
+      this->nominal_output_current_sensor_->publish_state(w[2]);
+    if (this->nominal_battery_voltage_sensor_ != nullptr)
+      this->nominal_battery_voltage_sensor_->publish_state(w[3] * 0.1f);
+    if (this->nominal_output_frequency_sensor_ != nullptr)
+      this->nominal_output_frequency_sensor_->publish_state(w[5] * 0.1f);
+    if (this->battery_pieces_sensor_ != nullptr)
+      this->battery_pieces_sensor_->publish_state(w[7]);
+    if (this->grid_connected_switch_sensor_ != nullptr)
+      this->grid_connected_switch_sensor_->publish_state(w[8] & 0xFF);
+    if (this->battery_type_sensor_ != nullptr)
+      this->battery_type_sensor_->publish_state(this->battery_type_to_string_(w[14]));
+    if (this->grid_connected_current_set_sensor_ != nullptr)
+      this->grid_connected_current_set_sensor_->publish_state(w[29] * 0.1f);
+
+    return true;
+  }
+
+  if (frame.size() != 47 || frame[0] != 0x05 || frame[1] != 0x03 || frame[2] != 42)
     return false;
-  const uint16_t expected_crc = frame[frame.size() - 2] | (static_cast<uint16_t>(frame.back()) << 8);
-  if (this->crc16_modbus_(frame.data(), frame.size() - 2) != expected_crc)
+  const uint16_t expected_crc = frame[45] | (static_cast<uint16_t>(frame[46]) << 8);
+  if (this->crc16_modbus_(frame.data(), 45) != expected_crc)
     return false;
 
   std::array<uint16_t, 21> words{};
@@ -333,6 +382,15 @@ bool RWB1BLE::publish_modbus_(const std::vector<uint8_t> &frame) {
     this->pv_current_sensor_->publish_state(pv_i);
   }
   if (this->pv_power_sensor_ != nullptr) this->pv_power_sensor_->publish_state(words[4]);
+  if (this->pv2_voltage_sensor_ != nullptr) this->pv2_voltage_sensor_->publish_state(words[14] * 0.1f);
+  if (this->pv2_current_sensor_ != nullptr) {
+    const float pv2_v = words[14] * 0.1f;
+    const float pv2_i = (pv2_v > 10.0f && words[15] > 0) ? (static_cast<float>(words[15]) / pv2_v) : 0.0f;
+    this->pv2_current_sensor_->publish_state(pv2_i);
+  }
+  if (this->pv2_power_sensor_ != nullptr) this->pv2_power_sensor_->publish_state(words[15]);
+  if (this->pv_total_power_sensor_ != nullptr)
+    this->pv_total_power_sensor_->publish_state(static_cast<uint32_t>(words[4]) + static_cast<uint32_t>(words[15]));
   if (this->battery_voltage_sensor_ != nullptr) this->battery_voltage_sensor_->publish_state(words[5] * 0.1f);
   if (this->battery_soc_sensor_ != nullptr) this->battery_soc_sensor_->publish_state(words[6]);
   if (this->battery_charge_current_sensor_ != nullptr) this->battery_charge_current_sensor_->publish_state(words[7]);
@@ -354,23 +412,36 @@ bool RWB1BLE::publish_modbus_(const std::vector<uint8_t> &frame) {
 
 std::string RWB1BLE::status_code_to_string_(uint16_t code) {
   switch (code) {
-    case 0:
-      return "Power On";
-    case 1:
-      return "Standby";
-    case 2:
-      return "Line / Grid";
-    case 3:
-      return "Battery";
-    case 4:
-      return "Bypass";
-    case 5:
-      return "Fault";
-    case 6:
-      return "Charging";
+    case 0: return "Power On";
+    case 1: return "Standby";
+    case 2: return "Line / Grid";
+    case 3: return "Battery";
+    case 4: return "Bypass";
+    case 5: return "Fault";
+    case 6: return "Charging";
     default: {
       char buf[24];
       snprintf(buf, sizeof(buf), "Unknown (%u)", code);
+      return std::string(buf);
+    }
+  }
+}
+
+std::string RWB1BLE::battery_type_to_string_(uint16_t code) {
+  switch (code) {
+    case 0: return "AGM";
+    case 1: return "Flooded";
+    case 2: return "User";
+    case 3: return "LiFePO4";
+    case 4: return "LFP-14";
+    case 5: return "LFP-15";
+    case 6: return "LFP-16";
+    case 7: return "Li-Ion";
+    case 8: return "LIB-13";
+    case 9: return "LIB-14";
+    default: {
+      char buf[24];
+      snprintf(buf, sizeof(buf), "Type (%u)", code);
       return std::string(buf);
     }
   }
@@ -415,3 +486,4 @@ bool RWB1BLE::hex_to_bytes_(const std::string &hex, std::vector<uint8_t> &out) {
 }
 
 }  // namespace esphome::rwb1_ble
+
