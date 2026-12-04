@@ -17,6 +17,20 @@ nearby RWB1 from its `SSL_` Bluetooth name, keeps one BLE connection open and
 publishes the confirmed read-only telemetry block to Home Assistant. No MAC
 address or inverter-control entity is required.
 
+What is ultimately implemented in the ESP32-C3 firmware:
+
+• Full two‑block polling via BLE (0x1195..0x11C7): every 5 seconds with CRC16 verification, no load on the logger buffer, and automatic reconnection.
+• Support for both MPPT controllers:
+• Voltage of the photovoltaic module, current of the photovoltaic module, power of the photovoltaic module (tracker 1)
+• Voltage of the photovoltaic module 2, current of the photovoltaic module 2, power of the photovoltaic module 2 (tracker 2 — on the inverter with one tracker safely shows 0, when connected to the inverter with two trackers turns on automatically)
+• Total power of the photovoltaic module (the total power of both photovoltaic modules, on the basis of which the total energy of the photovoltaic module, the power consumed from the grid, and the solar energy utilization factor are calculated)
+• Full network, load, and battery telemetry + counters for Energy Dashboard:
+	• Network voltage, network frequency, available network power, power consumed from the network, total energy consumed from the network
+	• Output voltage, output frequency, active load power, full load power, load percentage, total load energy
+	• Battery voltage, battery charge level, battery charge/discharge current, battery charge/discharge power, and accumulated energy in kWh
+• Passport parameters and settings from the inverter’s memory:
+	• Rated power, rated apparent power , rated output voltage , rated output current , rated output frequency, rated battery voltage, battery type, number of batteries, mains connection switch, mains connection current setting.
+
 ## Quick start
 
 1. In the ESPHome dashboard, create a new ESP32-C3 device. This creates the
