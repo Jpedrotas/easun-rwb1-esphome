@@ -234,7 +234,8 @@ bool RWB1BLE::prepare_request_() {
   this->request_pending_ = true;
   this->request_started_ = millis();
   return true;
-}void RWB1BLE::send_next_fragment_() {
+}
+void RWB1BLE::send_next_fragment_() {
   if (!this->request_pending_ || this->tx_index_ >= this->tx_fragments_.size())
     return;
   auto &fragment = this->tx_fragments_[this->tx_index_++];
@@ -486,4 +487,3 @@ bool RWB1BLE::hex_to_bytes_(const std::string &hex, std::vector<uint8_t> &out) {
 }
 
 }  // namespace esphome::rwb1_ble
-
