@@ -31,6 +31,7 @@ What is ultimately implemented in the ESP32-C3 firmware:
 	• Battery voltage, battery charge level, battery charge/discharge current, battery charge/discharge power, and accumulated energy in kWh
 • Passport parameters and settings from the inverter’s memory:
 	• Rated power, rated apparent power , rated output voltage , rated output current , rated output frequency, rated battery voltage, battery type, number of batteries, mains connection switch, mains connection current setting.
+    The inverter temperature sensor is not transmitted via Bluetooth; it is not even available in Siseli apps when connected via Bluetooth. Please do not request to add it.
 
 ## Quick start
 
