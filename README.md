@@ -1,7 +1,7 @@
-# EASUN RWB1 ESPHome
+# PowMr(EASUN) RWB1 ESPHome
 
 > Unofficial community project. It is not affiliated with or endorsed by
-> EASUN, the RWB1 manufacturer or the vendor application provider.
+> PowMr(EASUN), the RWB1 manufacturer or the vendor application provider.
 
 > Status: initial stable release. Direct BLE telemetry and Wi-Fi/BLE
 > coexistence are validated on the tested ESP32-C3 configuration.
@@ -16,6 +16,22 @@ configuration. It discovers the
 nearby RWB1 from its `SSL_` Bluetooth name, keeps one BLE connection open and
 publishes the confirmed read-only telemetry block to Home Assistant. No MAC
 address or inverter-control entity is required.
+The integration is fully universal and ready for both single‑tracker and dual‑tracker PowMr / EASUN inverters with the RWB1‑04 module.
+
+What is ultimately implemented in the ESP32-C3 firmware:
+
+• Full two‑block polling via BLE (0x1195..0x11C7): every 5 seconds with CRC16 verification, no load on the logger buffer, and automatic reconnection.
+• Support for both MPPT controllers:
+• Voltage of the photovoltaic module, current of the photovoltaic module, power of the photovoltaic module (tracker 1)
+• Voltage of the photovoltaic module 2, current of the photovoltaic module 2, power of the photovoltaic module 2 (tracker 2 — on the inverter with one tracker safely shows 0, when connected to the inverter with two trackers turns on automatically)
+• Total power of the photovoltaic module (the total power of both photovoltaic modules, on the basis of which the total energy of the photovoltaic module, the power consumed from the grid, and the solar energy utilization factor are calculated)
+• Full network, load, and battery telemetry + counters for Energy Dashboard:
+	• Network voltage, network frequency, available network power, power consumed from the network, total energy consumed from the network
+	• Output voltage, output frequency, active load power, full load power, load percentage, total load energy
+	• Battery voltage, battery charge level, battery charge/discharge current, battery charge/discharge power, and accumulated energy in kWh
+• Passport parameters and settings from the inverter’s memory:
+	• Rated power, rated apparent power , rated output voltage , rated output current , rated output frequency, rated battery voltage, battery type, number of batteries, mains connection switch, mains connection current setting.
+    The inverter temperature sensor cannot be transmitted via Bluetooth, nor is it accessible in Siseli apps when connected via this technology. Please refrain from requesting its addition.
 
 ## Quick start
 
@@ -64,14 +80,14 @@ Wi-Fi/cloud path is separate from this local BLE connection.
 
 ## How to find the DTU ID
 
-The easiest and safest method is to copy it from the vendor application. The
+The easiest and safest method is to copy it from http://solar.siseli.com or the vendor application. The
 same identifier is not labelled consistently across applications: look for
 **DTU ID**, **Device PN** or **Device Name**. The tested application displays
 its menus in English, but translated versions may use equivalent names.
 
 1. Open the vendor application and sign in to the account that owns the EASUN
    installation.
-2. On the home/device screen, open the EASUN installation or datalogger.
+2. On the home/device screen, open the PowMr(EASUN) installation or datalogger.
 3. Open **Device Information**. Depending on the application version, this may
    be reached through the information/details button or the menu in the top
    corner of the device page.

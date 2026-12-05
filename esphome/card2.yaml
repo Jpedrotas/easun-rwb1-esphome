@@ -1,0 +1,67 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: Параметры линий (Сеть / PV / Выход)
+    show_header_toggle: false
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_grid_voltage
+        name: Напряжение сети
+      - entity: sensor.powmr_inverter_rwb1_grid_frequency
+        name: Частота сети
+      - type: divider
+      - entity: sensor.powmr_inverter_rwb1_pv_voltage
+        name: Напряжение PV1
+      - entity: sensor.powmr_inverter_rwb1_pv_current
+        name: Ток PV1
+      - entity: sensor.powmr_inverter_rwb1_pv2_voltage
+        name: Напряжение PV2
+      - entity: sensor.powmr_inverter_rwb1_pv2_current
+        name: Ток PV2
+      - type: divider
+      - entity: sensor.powmr_inverter_rwb1_output_voltage
+        name: Выходное напряжение
+      - entity: sensor.powmr_inverter_rwb1_output_frequency
+        name: Выходная частота
+      - entity: sensor.powmr_inverter_rwb1_load_apparent_power
+        name: Полная мощность (ВА)
+      - entity: sensor.powmr_inverter_rwb1_load_percentage
+        name: Загрузка инвертора
+
+  - type: entities
+    title: Аккумулятор и паспортные настройки
+    show_header_toggle: false
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_battery_voltage
+        name: Напряжение АКБ
+      - entity: sensor.powmr_inverter_rwb1_battery_state_of_charge
+        name: Заряд АКБ (%)
+      - entity: sensor.powmr_inverter_rwb1_battery_charge_power
+        name: Мощность заряда
+      - entity: sensor.powmr_inverter_rwb1_battery_discharge_power
+        name: Мощность разряда
+      - entity: sensor.powmr_inverter_rwb1_battery_type
+        name: Тип АКБ
+      - entity: sensor.powmr_inverter_rwb1_nominal_battery_voltage
+        name: Номинал АКБ
+      - type: divider
+      - entity: sensor.powmr_inverter_rwb1_rated_power
+        name: Номинальная мощность
+      - entity: sensor.powmr_inverter_rwb1_nominal_output_voltage
+        name: Номинал выхода (В)
+      - entity: sensor.powmr_inverter_rwb1_nominal_output_current
+        name: Макс. ток выхода (А)
+      - entity: sensor.powmr_inverter_rwb1_grid_connected_current_set
+        name: Ограничение тока сети
+
+  - type: entities
+    title: Диагностика ESP32-C3
+    show_header_toggle: false
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_esp32_temperature
+        name: Температура чипа ESP32
+      - entity: sensor.powmr_inverter_rwb1_wifi_signal
+        name: Сигнал Wi-Fi
+      - entity: sensor.powmr_inverter_rwb1_uptime
+        name: Время работы
+      - entity: button.powmr_inverter_rwb1_restart_esp32
+        name: Перезагрузить плату
