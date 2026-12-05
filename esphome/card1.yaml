@@ -1,0 +1,50 @@
+type: vertical-stack
+cards:
+  - type: glance
+    title: Инвертор PowMr — Состояние
+    show_state: true
+    columns: 3
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_inverter_status
+        name: Режим работы
+        icon: mdi:solar-power-variant
+      - entity: binary_sensor.powmr_inverter_rwb1_grid_available
+        name: Городская сеть
+      - entity: sensor.powmr_inverter_rwb1_fault_description
+        name: Ошибки
+
+  - type: entities
+    title: Текущие мощности и генерация
+    show_header_toggle: false
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_pv_total_power
+        name: Солнце (Всего)
+        icon: mdi:solar-power
+      - entity: sensor.powmr_inverter_rwb1_pv_power
+        name: Солнце MPPT 1
+      - entity: sensor.powmr_inverter_rwb1_pv2_power
+        name: Солнце MPPT 2
+      - entity: sensor.powmr_inverter_rwb1_load_active_power
+        name: Нагрузка дома (Вт)
+      - entity: sensor.powmr_inverter_rwb1_grid_import_power
+        name: Потребление из сети (Вт)
+      - entity: sensor.powmr_inverter_rwb1_solar_coverage
+        name: Покрытие солнцем
+      - type: divider
+      - entity: sensor.powmr_inverter_rwb1_pv_total_energy
+        name: Выработка PV (Всего)
+      - entity: sensor.powmr_inverter_rwb1_load_total_energy
+        name: Потребление нагрузки (Всего)
+      - entity: sensor.powmr_inverter_rwb1_grid_import_total_energy
+        name: Взято из сети (Всего)
+
+  - type: history-graph
+    title: График мощности (24 часа)
+    hours_to_show: 24
+    entities:
+      - entity: sensor.powmr_inverter_rwb1_pv_total_power
+        name: Солнце (Вт)
+      - entity: sensor.powmr_inverter_rwb1_load_active_power
+        name: Нагрузка (Вт)
+      - entity: sensor.powmr_inverter_rwb1_grid_import_power
+        name: Из сети (Вт)
