@@ -47,7 +47,7 @@ ota:
     password: !secret ota_password
 
 external_components:
-  - source: github://balbeska26/PowMr-easun--rwb1-esphome 
+  - source: github://balbeska26/PowMr-easun--rwb1-esphome
     components: [rwb1_ble]
     refresh: 1d
 
@@ -297,6 +297,11 @@ sensor:
 
   - platform: uptime
     name: "Uptime"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: internal_temperature
+    name: "ESP32 Temperature"
     update_interval: 60s
     entity_category: diagnostic
 
